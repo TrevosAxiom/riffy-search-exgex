@@ -13,6 +13,12 @@
 !infra/
 !infra/**
 
+# Track only the reviewed Agent OS documentation.
+!docs/
+docs/*
+!docs/ai/
+!docs/ai/**
+
 # Track the Rifnote Search plugin.
 !wp-content/
 wp-content/*
@@ -32,6 +38,8 @@ wp-content/plugins/*
 local-*.php
 *.log
 *.sql
+# Versioned Agent OS schema sources are not database exports.
+!infra/agent-os/migrations/[0-9][0-9][0-9]-*.sql
 *.sqlite
 *.zip
 
@@ -49,6 +57,10 @@ node_modules/
 vendor/
 .env
 .env.*
+*.key
+*.pem
+*.account.json
+operator*.json
 infra/data-engine/env.local
 
 # Keep plugin build output versioned for WordPress deployment, but ignore heavy deps.

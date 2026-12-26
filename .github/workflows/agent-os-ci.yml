@@ -1,0 +1,69 @@
+name: Agent OS checks (no deployment)
+
+on:
+  pull_request:
+    paths:
+      - infra/agent-os/**
+      - docs/ai/**
+      - .github/workflows/agent-os-ci.yml
+      - .gitignore
+  push:
+    branches: [main, 'codex/agent-os-*']
+    paths:
+      - infra/agent-os/**
+      - docs/ai/**
+      - .github/workflows/agent-os-ci.yml
+      - .gitignore
+
+permissions:
+  contents: read
+
+env:
+  AGENT_OS_LIVE_TESTS: '0'
+
+jobs:
+  foundation:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/agent-os
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: infra/agent-os/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm run check:secrets
+      - run: npm test
+      - name: Confirm real-provider tests are disabled
+        run: npm run test:live
+
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: agent_os_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d agent_os_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    defaults:
+      run:
+        working-directory: infra/agent-os
+    env:
+      AGENT_OS_TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/agent_os_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: infra/agent-os/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm run test:postgres
